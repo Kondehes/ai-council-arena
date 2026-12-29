@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fikir Konseyi Arenası — Çoklu Ajanlı AI Tartışma Masası</title>
+  <meta
+    name="description"
+    content="Dört zıt yapay zeka karakterinin fikrinizi acımasızca tartıştığı, birbirine laf soktuğu ve oylama ile nihai karar verdiği sinematik AI Konsey Arenası."
+  />
+  <meta name="theme-color" content="#07080b" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0d12'/%3E%3Cpath d='M32 10 L50 22 L50 42 L32 54 L14 42 L14 22 Z' fill='none' stroke='%23d4af37' stroke-width='2.5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='%23d4af37'/%3E%3C/svg%3E" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,700;0,800;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Atmospheric ambient stage lights & subtle grain -->
+  <div class="stage-atmosphere" aria-hidden="true">
+    <div class="spotlight spotlight-center"></div>
+    <div class="spotlight spotlight-left"></div>
+    <div class="spotlight spotlight-right"></div>
+    <div class="film-grain"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="brandHomeBtn" type="button" title="Ana ekrana dön">
+        <span class="brand-crest" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="32" height="32" fill="none">
+            <path d="M20 3 L35 12 L35 28 L20 37 L5 28 L5 12 Z" stroke="currentColor" stroke-width="1.6" />
+            <path d="M20 9 L29 14.5 L29 25.5 L20 31 L11 25.5 L11 14.5 Z" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" />
+            <circle cx="20" cy="20" r="3.5" fill="currentColor" />
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-title">FİKİR KONSEYİ</span>
+          <span class="brand-sub">AI Council Arena</span>
+        </span>
+      </button>
+
+      <div class="topbar-actions">
+        <button class="mode-indicator" id="modeIndicatorBtn" type="button" title="Aktif çalışma modu — değiştirmek için tıklayın">
+          <span class="mode-dot" id="modeDot"></span>
+          <span id="modeLabel">Demo Modu</span>
+        </button>
+
+        <button class="icon-btn" id="soundToggleBtn" type="button" aria-label="Ses efektlerini aç veya kapat" aria-pressed="true" title="Ses efektleri">
+          <svg class="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          </svg>
+          <svg class="icon-sound-off" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <button class="settings-btn" id="openApiModalBtn" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span>API Ayarları</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="arena-shell" id="arenaShell">
+    <!-- Council Table: 4 Member Cards -->
+    <section class="council-section" aria-label="Konsey üyeleri">
+      <div class="council-grid" id="councilGrid">
+        <!-- Rendered dynamically by app.js -->
+      </div>
+    </section>
+
+    <!-- Active Topic Banner (shown during/after debate) -->
+    <section class="active-topic-bar hidden" id="activeTopicBar" aria-live="polite">
+      <div class="active-topic-meta">
+        <span class="topic-eyebrow" id="activeRoundBadge">OTURUM HAZIRLANIYOR</span>
+        <span class="topic-chaos-pill" id="activeChaosBadge">Kaos 7/10</span>
+      </div>
+      <p class="active-topic-text" id="activeTopicText"></p>
+      <div class="active-topic-actions">
+        <button class="ghost-btn-sm" id="skipTypingBtn" type="button" hidden>
+          Hızlı Geç
+        </button>
+        <button class="ghost-btn-sm" id="viewVerdictBtn" type="button" hidden>
+          Karar Kartı
+        </button>
+        <button class="ghost-btn-sm danger-hover" id="newDebateBtn" type="button">
+          Yeni Fikir
+        </button>
+      </div>
+    </section>
+
+    <!-- Composer Panel (Initial Hero & Input) -->
+    <section class="composer-panel" id="composerPanel">
+      <div class="composer-intro">
+        <h1 class="hero-title">Fikrini Konsey Masasına Bırak</h1>
+        <p class="hero-subtitle">
+          Dört zıt zihin fikrini parçalayacak, birbirine laf sokacak ve sonunda oylama ile hükmünü verecek.
+        </p>
+      </div>
+
+      <form class="composer-form glass-card" id="debateForm" novalidate>
+        <div class="textarea-wrap">
+          <label for="ideaInput" class="sr-only">Tartışılacak fikir veya ikilem</label>
+          <textarea
+            id="ideaInput"
+            rows="3"
+            maxlength="420"
+            placeholder="Örn: Gece 3'te sadece çorba satan bir mekan açmalı mıyım?"
+          ></textarea>
+          <div class="char-counter" id="charCounter">0 / 420</div>
+        </div>
+
+        <div class="composer-controls">
+          <div class="chaos-control">
+            <div class="chaos-header">
+              <label for="chaosSlider" class="chaos-title">Kaos Seviyesi</label>
+              <span class="chaos-readout">
+                <strong id="chaosValue">7</strong>/10 · <span id="chaosLabel">Sert Çapraz Ateş</span>
+              </span>
+            </div>
+            <input
+              type="range"
+              id="chaosSlider"
+              class="chaos-slider"
+              min="1"
+              max="10"
+              value="7"
+              step="1"
+            />
+            <div class="chaos-scale">
+              <span>1 · Medeni</span>
+              <span>5 · Hararetli</span>
+              <span>10 · Tam Kavga</span>
+            </div>
+          </div>
+
+          <button class="start-btn" id="startDebateBtn" type="submit">
+            <span class="start-btn-label">Konseyi Topla</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+
+        <div class="demo-bar">
+          <span class="demo-bar-label">Hazır Demo Senaryoları (API gerekmez):</span>
+          <div class="demo-chips">
+            <button type="button" class="demo-chip" data-demo-id="soup">
+              <span>Gece 3'te Çorbacı</span>
+            </button>
+            <button type="button" class="demo-chip" data-demo-id="wedding">
+              <span>Kripto &amp; AI Düğün</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- Debate Theater Feed -->
+    <section class="debate-stage hidden" id="debateStage" aria-label="Tartışma akışı">
+      <div class="debate-feed" id="debateFeed"></div>
+
+      <!-- Live Voting Tally Strip -->
+      <div class="vote-tally-bar glass-card hidden" id="voteTallyBar" aria-live="polite">
+        <div class="tally-side tally-yes">
+          <span class="tally-label">ONAY</span>
+          <strong class="tally-count" id="yesCount">0</strong>
+        </div>
+        <div class="tally-track">
+          <div class="tally-fill-yes" id="tallyFillYes"></div>
+          <div class="tally-fill-no" id="tallyFillNo"></div>
+        </div>
+        <div class="tally-side tally-no">
+          <strong class="tally-count" id="noCount">0</strong>
+          <span class="tally-label">RET</span>
+        </div>
+      </div>
+
+      <!-- Shareable Council Verdict Card -->
+      <article class="verdict-card hidden" id="verdictCard" aria-label="Konsey Kararı özeti">
+        <div class="verdict-inner">
+          <div class="verdict-top">
+            <div class="verdict-seal" aria-hidden="true">
+              <svg viewBox="0 0 48 48" width="44" height="44" fill="none">
+                <path d="M24 3 L42 13.5 L42 34.5 L24 45 L6 34.5 L6 13.5 Z" stroke="currentColor" stroke-width="1.5" />
+                <path d="M24 9 L36 16 L36 32 L24 39 L12 32 L12 16 Z" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" />
+                <circle cx="24" cy="24" r="5" fill="currentColor" />
+              </svg>
+            </div>
+            <div class="verdict-eyebrow">KONSEY KARARI</div>
+            <div class="verdict-meta" id="verdictMeta">OTURUM #001 · KAOS 7/10</div>
+          </div>
+
+          <blockquote class="verdict-topic" id="verdictTopic"></blockquote>
+
+          <div class="verdict-stamp-wrap">
+            <div class="verdict-stamp" id="verdictStamp">OYÇOKLUĞUYLA RET</div>
+            <div class="verdict-ratio" id="verdictRatio">1 ONAY — 3 RET</div>
+          </div>
+
+          <div class="verdict-quote-box">
+            <span class="quote-box-label">GÜNÜN EN SERT DARBESİ</span>
+            <p class="quote-box-text" id="verdictHarshestQuote"></p>
+            <cite class="quote-box-author" id="verdictQuoteAuthor"></cite>
+          </div>
+
+          <div class="verdict-votes-grid" id="verdictVotesGrid">
+            <!-- Filled dynamically -->
+          </div>
+
+          <div class="verdict-actions">
+            <button class="verdict-btn-primary" id="downloadCardBtn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Poster İndir (PNG)</span>
+            </button>
+            <button class="verdict-btn-secondary" id="copySummaryBtn" type="button">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Özeti Kopyala</span>
+            </button>
+            <button class="verdict-btn-secondary" id="verdictNewDebateBtn" type="button">
+              <span>Yeni Fikir</span>
+            </button>
+          </div>
+        </div>
+      </article>
+
+      <!-- Interjection / Next Phase Action Dock -->
+      <div class="interject-panel glass-card hidden" id="interjectPanel">
+        <div class="interject-head">
+          <div class="interject-titles">
+            <span class="interject-kicker" id="interjectKicker">ARAYA GİRİŞ</span>
+            <h2 class="interject-heading" id="interjectHeading">Masaya Yumruk Vur</h2>
+          </div>
+          <button class="vote-now-btn hidden" id="proceedToVoteBtn" type="button">
+            <span>Oylamaya Geç</span>
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="9 11 12 14 22 4"></polyline>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="interject-hint" id="interjectHint">
+          Yeni bir bilgi, bütçe detayı veya itiraz fırlat — tüm üyeler yeni turda doğrudan buna cevap versin.
+        </p>
+        <form class="interject-form" id="interjectForm">
+          <label for="interjectInput" class="sr-only">Araya girme mesajı</label>
+          <input
+            type="text"
+            id="interjectInput"
+            maxlength="240"
+            placeholder="Örn: Ama dükkan Kadıköy'ün en işlek sokağında ve kirayı ortağım ödüyor!"
+          />
+          <button class="interject-submit-btn" id="interjectSubmitBtn" type="submit">
+            Yumruk Vur
+          </button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- API Settings Modal -->
+  <div class="modal-backdrop hidden" id="apiModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">MOTOR YAPILANDIRMASI</span>
+          <h2 id="apiModalTitle">API Ayarları</h2>
+        </div>
+        <button class="modal-close" id="closeApiModalBtn" type="button" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="modal-body">
+        <p class="modal-note">
+          Canlı yapay zeka tartışması için <strong>Gemini</strong> veya <strong>Groq</strong> anahtarınızı girin.
+          Anahtarınız yalnızca bu tarayıcının <code>localStorage</code> belleğinde saklanır.
+        </p>
+
+        <div class="provider-tabs" role="tablist" aria-label="API sağlayıcısı">
+          <button type="button" class="provider-tab active" data-provider="gemini" role="tab" aria-selected="true">
+            <span>Gemini</span>
+            <small>gemini-2.5-flash</small>
+          </button>
+          <button type="button" class="provider-tab" data-provider="groq" role="tab" aria-selected="false">
+            <span>Groq</span>
+            <small>llama-3.3-70b</small>
+          </button>
+        </div>
+
+        <div class="form-field">
+          <label for="apiKeyInput" id="apiKeyLabel">Gemini API Anahtarı</label>
+          <div class="secret-input-wrap">
+            <input type="password" id="apiKeyInput" placeholder="AIza..." autocomplete="off" spellcheck="false" />
+            <button type="button" class="toggle-secret-btn" id="toggleSecretBtn" aria-label="Anahtarı göster veya gizle">Göster</button>
+          </div>
+          <a class="api-helper-link" id="apiHelperLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">
+            Ücretsiz Gemini API anahtarı al →
+          </a>
+        </div>
+
+        <div class="form-field">
+          <label for="modelSelect">Model</label>
+          <select id="modelSelect"></select>
+        </div>
+
+        <div class="form-field inline-check">
+          <label class="switch-row">
+            <input type="checkbox" id="preferDemoToggle" />
+            <span>Anahtar kayıtlı olsa bile Demo Modunda çalıştır</span>
+          </label>
+        </div>
+
+        <div class="api-test-status hidden" id="apiTestStatus" role="status"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="ghost-btn-sm danger-hover" id="clearApiKeyBtn">Anahtarı Sil</button>
+        <div class="modal-footer-right">
+          <button type="button" class="ghost-btn-sm" id="testApiBtn">Bağlantıyı Test Et</button>
+          <button type="button" class="save-btn" id="saveApiBtn">Kaydet</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Member Customization Modal -->
+  <div class="modal-backdrop hidden" id="memberModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="memberModalTitle">
+    <div class="modal-card glass-card">
+      <div class="modal-header">
+        <div class="member-modal-head">
+          <img id="editMemberAvatar" src="assets/investor.jpg" alt="" class="member-modal-thumb" />
+          <div>
+            <span class="modal-kicker">KARAKTER ÖZELLEŞTİRME</span>
+            <h2 id="memberModalTitle">Konsey Üyesini Düzenle</h2>
+          </div>
+        </div>
+        <button class="modal-close" id="closeMemberModalBtn" type="button" aria-label="Kapat">×</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="editMemberName">İsim</label>
+            <input type="text" id="editMemberName" maxlength="32" />
+          </div>
+          <div class="form-field">
+            <label for="editMemberRole">Unvan</label>
+            <input type="text" id="editMemberRole" maxlength="44" />
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="editMemberPersona">Kişilik &amp; Konuşma Tarzı (Prompt)</label>
+          <textarea id="editMemberPersona" rows="4" maxlength="600"></textarea>
+        </div>
+
+        <div class="form-field">
+          <span class="field-label">Vurgu Rengi</span>
+          <div class="swatch-row" id="colorSwatchRow"></div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="ghost-btn-sm danger-hover" id="resetMemberBtn">Varsayılana Dön</button>
+        <div class="modal-footer-right">
+          <button type="button" class="ghost-btn-sm" id="cancelMemberBtn">Vazgeç</button>
+          <button type="button" class="save-btn" id="saveMemberBtn">Uygula</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <!-- Footer -->
+  <footer class="arena-footer">
+    <span>Tamamen tarayıcıda çalışır · Verileriniz cihazınızdan çıkmaz · Fikir Konseyi Arenası</span>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -299,7 +299,7 @@
         <div class="provider-tabs" role="tablist" aria-label="API sağlayıcısı">
           <button type="button" class="provider-tab active" data-provider="gemini" role="tab" aria-selected="true">
             <span>Gemini</span>
-            <small>gemini-2.5-flash</small>
+            <small>gemini-3.5-flash-lite</small>
           </button>
           <button type="button" class="provider-tab" data-provider="groq" role="tab" aria-selected="false">
             <span>Groq</span>
@@ -319,7 +319,10 @@
         </div>
 
         <div class="form-field">
-          <label for="modelSelect">Model</label>
+          <div class="label-row">
+            <label for="modelSelect">Model</label>
+            <button type="button" class="link-btn-sm" id="fetchModelsBtn">↻ Modelleri Getir</button>
+          </div>
           <select id="modelSelect"></select>
         </div>
 

@@ -14,9 +14,10 @@
 
   const PROVIDER_MODELS = {
     gemini: [
-      { id: "gemini-2.5-flash", label: "gemini-2.5-flash (Önerilen · Hızlı)" },
-      { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Ekonomik)" },
-      { id: "gemini-2.0-flash", label: "gemini-2.0-flash" },
+      { id: "gemini-3.5-flash-lite", label: "gemini-3.5-flash-lite (Önerilen · En Hızlı)" },
+      { id: "gemini-3.8-flash", label: "gemini-3.8-flash (Güçlü · Ücretsiz Katman)" },
+      { id: "gemini-helium", label: "gemini-helium (Yeni · Ücretsiz Katman)" },
+      { id: "gemini-2.5-flash-lite", label: "gemini-2.5-flash-lite (Eski Hesaplar İçin)" },
     ],
     groq: [
       { id: "llama-3.3-70b-versatile", label: "llama-3.3-70b-versatile (Önerilen)" },
@@ -276,6 +277,7 @@
     toggleSecretBtn: document.getElementById("toggleSecretBtn"),
     apiHelperLink: document.getElementById("apiHelperLink"),
     modelSelect: document.getElementById("modelSelect"),
+    fetchModelsBtn: document.getElementById("fetchModelsBtn"),
     preferDemoToggle: document.getElementById("preferDemoToggle"),
     apiTestStatus: document.getElementById("apiTestStatus"),
     clearApiKeyBtn: document.getElementById("clearApiKeyBtn"),
@@ -335,7 +337,7 @@
       provider: "gemini",
       keys: { gemini: "", groq: "" },
       models: {
-        gemini: "gemini-2.5-flash",
+        gemini: "gemini-3.5-flash-lite",
         groq: "llama-3.3-70b-versatile",
       },
       preferDemo: false,
@@ -343,6 +345,9 @@
     try {
       const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.api) || "null");
       if (!raw || typeof raw !== "object") return fallback;
+      const savedGemini = raw.models?.gemini;
+      const deprecatedGemini =
+        !savedGemini || savedGemini === "gemini-2.5-flash" || savedGemini === "gemini-2.0-flash";
       return {
         provider: raw.provider === "groq" ? "groq" : "gemini",
         keys: {
@@ -350,7 +355,7 @@
           groq: typeof raw.keys?.groq === "string" ? raw.keys.groq : "",
         },
         models: {
-          gemini: raw.models?.gemini || fallback.models.gemini,
+          gemini: deprecatedGemini ? fallback.models.gemini : savedGemini,
           groq: raw.models?.groq || fallback.models.groq,
         },
         preferDemo: Boolean(raw.preferDemo),
@@ -948,7 +953,7 @@
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
         generationConfig: {
           temperature,
-          maxOutputTokens: maxTokens,
+          maxOutputTokens: Math.max(maxTokens, 1024),
         },
       };
       if (jsonMode) {
@@ -964,11 +969,20 @@
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
         const msg = errData?.error?.message || `HTTP ${res.status}`;
-        throw new Error(`Gemini API hatası: ${msg}`);
+        const hint =
+          res.status === 404 || /not found|no longer available|deprecated|not supported/i.test(msg)
+            ? " (İpucu: API Ayarları'nda 'Modelleri Getir' ile anahtarınızın desteklediği güncel bir model seçin.)"
+            : "";
+        throw new Error(`Gemini API hatası: ${msg}${hint}`);
       }
       const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("").trim();
-      if (!text) throw new Error("Gemini boş yanıt döndürdü.");
+      const parts = data?.candidates?.[0]?.content?.parts || [];
+      const text = parts
+        .filter((p) => !p.thought)
+        .map((p) => p.text || "")
+        .join("")
+        .trim();
+      if (!text) throw new Error("Gemini boş yanıt döndürdü. Farklı bir model seçmeyi deneyin.");
       return text;
     }
 
@@ -1871,8 +1885,8 @@
      12. MODALS: API SETTINGS & CHARACTER EDITOR
      ======================================================================== */
 
-  function populateModelSelect(provider) {
-    const list = PROVIDER_MODELS[provider] || PROVIDER_MODELS.gemini;
+  function populateModelSelect(provider, customList = null) {
+    const list = Array.isArray(customList) && customList.length ? customList : (PROVIDER_MODELS[provider] || PROVIDER_MODELS.gemini);
     dom.modelSelect.innerHTML = "";
     list.forEach((item) => {
       const opt = document.createElement("option");
@@ -1883,6 +1897,88 @@
     const savedModel = state.apiConfig.models[provider];
     if (list.some((item) => item.id === savedModel)) {
       dom.modelSelect.value = savedModel;
+    } else if (savedModel && !customList) {
+      const opt = document.createElement("option");
+      opt.value = savedModel;
+      opt.textContent = `${savedModel} (Özel / Kayıtlı)`;
+      dom.modelSelect.appendChild(opt);
+      dom.modelSelect.value = savedModel;
+    }
+  }
+
+  async function fetchAvailableModels() {
+    const key = dom.apiKeyInput.value.trim();
+    if (!key) {
+      dom.apiTestStatus.className = "api-test-status err";
+      dom.apiTestStatus.textContent = "Modelleri getirmek için önce API anahtarınızı girin.";
+      return;
+    }
+
+    const provider = state.modalProvider;
+    dom.fetchModelsBtn.disabled = true;
+    dom.fetchModelsBtn.textContent = "Yükleniyor…";
+    dom.apiTestStatus.className = "api-test-status loading";
+    dom.apiTestStatus.textContent = "Desteklenen modeller sorgulanıyor…";
+
+    try {
+      let models = [];
+      if (provider === "gemini") {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`
+        );
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        models = (data.models || [])
+          .filter(
+            (m) =>
+              Array.isArray(m.supportedGenerationMethods) &&
+              m.supportedGenerationMethods.includes("generateContent") &&
+              !/embedding|imagen|veo|lyria|tts|audio|robotics|computer-use|image/i.test(m.name || "")
+          )
+          .map((m) => {
+            const id = String(m.name || "").replace(/^models\//, "");
+            return { id, label: m.displayName ? `${id} · ${m.displayName}` : id };
+          })
+          .sort((a, b) => {
+            const score = (x) =>
+              /3\.5-flash-lite/.test(x) ? 0 :
+              /3\.8-flash/.test(x) ? 1 :
+              /helium|hydrogen/.test(x) ? 2 :
+              /flash-lite/.test(x) ? 3 :
+              /flash/.test(x) ? 4 : 5;
+            return score(a.id) - score(b.id) || a.id.localeCompare(b.id);
+          });
+      } else {
+        const res = await fetch("https://api.groq.com/openai/v1/models", {
+          headers: { Authorization: `Bearer ${key}` },
+        });
+        if (!res.ok) {
+          const errData = await res.json().catch(() => ({}));
+          throw new Error(errData?.error?.message || `HTTP ${res.status}`);
+        }
+        const data = await res.json();
+        models = (data.data || [])
+          .filter((m) => !/whisper|tts|guard|playai|orpheus/i.test(m.id || ""))
+          .map((m) => ({ id: m.id, label: m.id }))
+          .sort((a, b) => a.id.localeCompare(b.id));
+      }
+
+      if (!models.length) {
+        throw new Error("Bu anahtar için kullanılabilir sohbet modeli bulunamadı.");
+      }
+
+      populateModelSelect(provider, models);
+      dom.apiTestStatus.className = "api-test-status ok";
+      dom.apiTestStatus.textContent = `✓ ${models.length} güncel model yüklendi. Listeden seçip Kaydet'e basın.`;
+    } catch (err) {
+      dom.apiTestStatus.className = "api-test-status err";
+      dom.apiTestStatus.textContent = `✕ Model listesi alınamadı: ${err.message}`;
+    } finally {
+      dom.fetchModelsBtn.disabled = false;
+      dom.fetchModelsBtn.textContent = "↻ Modelleri Getir";
     }
   }
 
@@ -1960,7 +2056,7 @@
       const reply = await callLLM(
         "Kısa yanıt ver.",
         "Sadece 'Bağlantı başarılı' yaz.",
-        { maxTokens: 24, temperature: 0.1 }
+        { maxTokens: 256, temperature: 0.1 }
       );
       dom.apiTestStatus.className = "api-test-status ok";
       dom.apiTestStatus.textContent = `✓ Bağlantı başarılı! Model yanıtı: “${reply.slice(0, 60)}”`;
@@ -2117,6 +2213,7 @@
       dom.apiKeyInput.type = hidden ? "text" : "password";
       dom.toggleSecretBtn.textContent = hidden ? "Gizle" : "Göster";
     });
+    dom.fetchModelsBtn.addEventListener("click", fetchAvailableModels);
     dom.testApiBtn.addEventListener("click", testApiConnection);
     dom.saveApiBtn.addEventListener("click", saveApiFromModal);
     dom.clearApiKeyBtn.addEventListener("click", () => {

@@ -21,7 +21,7 @@ Tamamen tarayıcıda çalışan (statik HTML, CSS, JS — **GitHub Pages** uyuml
   - Finalde en sert alıntı, oy dağılımı ve nihai hüküm kartı.
   - Tek tıkla **PNG Poster İndirme** veya **Özeti Kopyalama**.
 - **API Entegrasyonu & Demo Modu:**
-  - **Gemini API (`gemini-2.5-flash`)** veya **Groq API (`llama-3.3-70b-versatile`)** desteği (anahtarlar yalnızca tarayıcınızda `localStorage` içinde saklanır).
+  - **Gemini API (`gemini-3.5-flash-lite`, `gemini-3.8-flash` + canlı model listesi)** veya **Groq API (`llama-3.3-70b-versatile`)** desteği (anahtarlar yalnızca tarayıcınızda `localStorage` içinde saklanır).
   - API anahtarı olmadan anında denenebilen **2 hazır demo senaryosu** (*Gece 3'te Çorbacı*, *Kripto & AI Düğün*) ve özel konular için akıllı demo simülasyonu.
 
 ## Dosya Yapısı

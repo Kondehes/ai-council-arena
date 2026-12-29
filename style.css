@@ -1794,8 +1794,9 @@ body.table-slam .arena-shell {
 
 .provider-tab small {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.65rem;
   opacity: 0.78;
+  white-space: nowrap;
 }
 
 .provider-tab.active {
@@ -1825,13 +1826,16 @@ body.table-slam .arena-shell {
 }
 
 .link-btn-sm {
-  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
   border: none;
-  padding: 0;
+  padding: 0.15rem 0;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   color: var(--gold-bright);
   cursor: pointer;
+  white-space: nowrap;
   transition: opacity 0.2s ease;
 }
 
